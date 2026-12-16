@@ -1,23 +1,59 @@
 <!DOCTYPE html>
 
 <html>
-    <head>
-        <meta charset="utf-8"/>
-        <title>ABird</title>
-        <link rel="stylesheet" href="styles.css">
-    </head>
-    <body>
-        <header></header>
-        <main>
-        <canvas id="canvas" width="800" height="450" />
-        </main>
-        <footer></footer>
-        <script src="https://cdnjs.cloudflare.com/ajax/libs/planck-js/1.4.2/planck.min.js"></script>
-        
-        <script src="./scripts/PhysicsFactory.js"></script>
-        <script src="./scripts/Render.js"></script>
-        <script src="./scripts/LevelManager.js"></script>
-        <script src="./scripts/GameManager.js"></script>
-        <script src="./scripts/mainGame.js"></script>
-    </body>
+
+<head>
+    <meta charset="utf-8" />
+    <title>ABird</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <header>
+        <h1> My Bird Game :) </h1>
+        <div class="game-info">
+            <p>
+                Level:
+                <output id="level-number">1
+            </p>
+            </p>
+            <p>
+                Birds Left:
+                <output id="birds-left">3
+            </p>
+            </p>
+            <p>
+                Score:
+                <output id="score">0
+            </p>
+            </p>
+        </div>
+        <div class="game-controls">
+            <button id="restart-level">Restart Level</button>
+            <button id="restart-game">Restart Game</button>
+        </div>
+    </header>
+    <main>
+        <canvas id="canvas" width="800" height="450"></canvas>
+        <div id="result-panel" class="hidden">
+            <h2 id="result-title"></h2>
+            <p>Score: <span id="result-score"></span></p>
+            <button id="result-button"></button>
+        </div>
+    </main>
+
+    <footer>
+        <p>Drag the bird back and release to launch!</p>
+
+    </footer>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/planck-js/1.4.2/planck.min.js"></script>
+
+    <script src="./scripts/PhysicsFactory.js"></script>
+    <script src="./scripts/Render.js"></script>
+    <script src="./scripts/LevelManager.js"></script>
+    <script src="./scripts/GameManager.js"></script>
+    <script src="./scripts/GameUI.js"></script>
+    <script src="./scripts/mainGame.js"></script>
+</body>
+
 </html>

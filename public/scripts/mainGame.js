@@ -2,17 +2,18 @@
 const canvas = document.getElementById("canvas");
 const scale = 30;
 
-// render and game manager initializion
+// Initialization
 const renderer = new Render(canvas, scale);
 const gameManager = new GameManager(canvas, scale);
 
+let gameUI;
 
 
 // Game loop
 function loop() {
     gameManager.update();
-
     renderer.draw(gameManager);
+    gameUI.update();
 
     requestAnimationFrame(loop);
 }
@@ -21,6 +22,7 @@ function loop() {
 async function main() {
     try {
         await gameManager.start();
+        gameUI = new GameUI(gameManager);
 
         loop();
     } catch (error) {

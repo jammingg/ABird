@@ -13,7 +13,7 @@ class GameManager {
             gravity: planck.Vec2(0, -10)
         });
 
-        
+
         // Physics settings
         this.timeStep = 1 / 60;
         this.velocityIterations = 8;
@@ -26,12 +26,13 @@ class GameManager {
         // Game state
         this.score = 0;
         this.birdsRemaining = 3;
+        this.levelStartScore = 0;
         this.isLevelComplete = false;
         this.isGameOver = false;
 
         // Game settings
         this.pigScore = 100;
-        this.birdStopThreshold = 0.15;
+        this.birdStopThreshold = 0.2;
         this.maxBirdX = 50;
         this.minBirdY = -10;
 
@@ -47,6 +48,7 @@ class GameManager {
         this.birdStartPos = planck.Vec2(5, 5);
         this.birdLaunched = false;
         this.launchPower = 5;
+        this.maxDragDistance = 4;
 
         // Mouse input
         this.isMouseDown = false;
@@ -54,7 +56,13 @@ class GameManager {
         this.launchVector = planck.Vec2(0, 0);
 
         // Collision settings
-        this.pigDestroyThreshold = 1.0;
+        this.pigDestroyThreshold = 3.0;
+
+        // Explosion settings
+        this.explosionThreshold = 3.0;
+        this.explosionDestroyRadius = 2.0;
+        this.explosionOuterRadius = 4.0;
+        this.explosionPower = 2.0;
     }
 
     async start() {
@@ -67,12 +75,15 @@ class GameManager {
     }
 
     update() {
+        // existing from update if gameover
         if (this.isGameOver || this.isLevelComplete) {
             return;
         }
 
         this.world.step(this.timeStep, this.velocityIterations, this.positionIterations);
 
+        this.processExplosions();
+        this.removeDestroyedBoxes();
         this.removeDestroyedPigs();
 
         this.checkLevelComplete();
@@ -175,8 +186,18 @@ class GameManager {
         }
 
         this.mousePos = this.getMousePosition(e);
+        const birdPos = this.bird.getPosition();
+        this.launchVector = planck.Vec2.sub(birdPos, this.mousePos);
 
-        this.launchVector = planck.Vec2.sub(this.bird.getPosition(), this.mousePos);
+        // Limit maximum dragging distance
+        if (this.launchVector.length() > this.maxDragDistance) {
+
+            this.launchVector.normalize();
+            this.launchVector.mul(this.maxDragDistance);
+
+            // Limit the visual aiming line
+            this.mousePos = planck.Vec2.sub(birdPos, this.launchVector);
+        }
     }
 
     onMouseUp() {
@@ -202,56 +223,47 @@ class GameManager {
             this.onCollision(contact, impulse);
         });
     }
+
     onCollision(contact, impulse) {
-        if (!impulse) {
-            return;
-        }
+        if (!impulse) return;
 
         const bodyA = contact.getFixtureA().getBody();
         const bodyB = contact.getFixtureB().getBody();
 
-        // Ignore collisions without pigs
-        if (!bodyA.isPig && !bodyB.isPig) {
-            return;
-        }
-
-        const pigBody = bodyA.isPig ? bodyA : bodyB;
-        const otherBody = bodyA.isPig ? bodyB : bodyA;
-
-        // // Ignore collisions with the ground
-        // if (otherBody === this.ground) {
-        //     return;
-        // }
-
         const normalImpulse = impulse.normalImpulses[0];
 
-        if (normalImpulse > this.pigDestroyThreshold) {
-            pigBody.isDestroyed = true;
+        for (const body of [bodyA, bodyB]) {
+
+            if (body.isPig && normalImpulse > this.pigDestroyThreshold) {
+                body.isDestroyed = true;
+            }
+
+            if (body.isExplosive && normalImpulse > this.explosionThreshold) {
+                body.hasExploded = true;
+            }
         }
     }
 
-    removeDestroyedPigs() {
-        this.pigs = this.pigs.filter(pig => {
-            if (pig.isDestroyed) {
-                this.world.destroyBody(pig);
-                this.score += this.pigScore;
 
-                return false;
-            }
-
-            return true;
-        });
-    }
 
     checkLevelComplete() {
         if (this.pigs.length === 0) {
             this.isLevelComplete = true;
 
-            setTimeout(() => {
-                alert("Level Complete!");
+            // setTimeout(() => {
+            //     // next level
+            //     if (this.levelManager.hasNextLevel()) {
+            //         alert("Level Complete!");
+            //         this.nextLevel();
 
-                // TODO: Load the next level
-            }, 500);
+            //     }
+            //     // win
+            //     else {
+            //         alert(`You Win! Final Score: ${this.score}`);
+            //         this.restartGame();
+            //     }
+
+            // }, 500);
         }
     }
 
@@ -282,11 +294,11 @@ class GameManager {
     gameOver() {
         this.isGameOver = true;
 
-        setTimeout(() => {
-            alert("Game Over!");
+        // setTimeout(() => {
+        //     alert("Game Over!");
 
-            // TODO: Reset the level
-        }, 500);
+        //     // TODO: Reset the level
+        // }, 500);
     }
 
     // create every game object 
@@ -355,19 +367,113 @@ class GameManager {
 
     // Level Progression and Restart
     nextLevel() {
+
+        // update score
         if (this.levelManager.nextLevel()) {
+            this.levelStartScore = this.score;
             this.initLevel();
         }
     }
 
     restartLevel() {
+        this.score = this.levelStartScore;
         this.initLevel();
     }
 
     restartGame() {
         this.score = 0;
+        this.levelStartScore = 0;
         this.levelManager.reset();
         this.initLevel();
     }
 
+    explode(explosive) {
+        const explosionPos = explosive.getPosition();
+
+        const objects = [...this.pigs, ...this.boxes];
+
+        // handle objects that are affected by the exploded
+        for (const object of objects) {
+
+            if (object.hasExploded || object.isDestroyed) {
+                continue;
+            }
+
+            const direction = planck.Vec2.sub(
+                object.getPosition(),
+                explosionPos
+            );
+
+            const distance = direction.length();
+
+            // Inner radius: destroy objects
+            if (distance <= this.explosionDestroyRadius) {
+
+                if (object.isExplosive) {
+                    object.hasExploded = true;
+                } else {
+                    object.isDestroyed = true;
+                }
+
+            }
+            // Outer radius: push objects away
+            else if (distance <= this.explosionOuterRadius) {
+
+                direction.normalize();
+
+                const strength = this.explosionPower *
+                    (1 - distance / this.explosionOuterRadius);
+
+                object.applyLinearImpulse(
+                    direction.mul(strength),
+                    object.getWorldCenter(),
+                    true
+                );
+            }
+        }
+    }
+
+    // handle the exploded boxes
+    processExplosions() {
+        let pending = this.boxes.filter(
+            box => box.hasExploded
+        );
+
+        // actually destroying the inner objects
+        while (pending.length > 0) {
+            for (const explosive of pending) {
+                explosive.isDestroyed = true;
+                this.explode(explosive);
+            }
+
+            // Find newly triggered explosives
+            pending = this.boxes.filter(
+                box => box.hasExploded && !box.isDestroyed
+            );
+        }
+    }
+
+    removeDestroyedPigs() {
+        this.pigs = this.pigs.filter(pig => {
+            if (pig.isDestroyed) {
+                this.world.destroyBody(pig);
+                this.score += this.pigScore;
+
+                return false;
+            }
+
+            return true;
+        });
+    }
+
+    removeDestroyedBoxes() {
+        this.boxes = this.boxes.filter(box => {
+            if (box.isDestroyed) {
+                this.world.destroyBody(box);
+                return false;
+            }
+
+            return true;
+        });
+    }
 }

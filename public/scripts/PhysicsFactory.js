@@ -5,7 +5,7 @@ class PhysicsFactory {
         this.world = world;
     }
 
-    
+
     // create ground of the game
     createGround() {
         const ground = this.world.createBody();
@@ -19,8 +19,8 @@ class PhysicsFactory {
 
     // create box
     createBox(x, y, width, height, dynamic, type = "block") {
-        const bodyDef = { 
-            position: planck.Vec2(x, y) 
+        const bodyDef = {
+            position: planck.Vec2(x, y)
         };
         if (dynamic) {
             bodyDef.type = "dynamic";
@@ -31,7 +31,8 @@ class PhysicsFactory {
             friction: 0.5,
             restitution: 0.1
         });
-        body.objectType = type; 
+        body.objectType = type;
+        body.isDestroyed = false;
         return body;
     }
 
@@ -42,10 +43,14 @@ class PhysicsFactory {
         pig.createFixture(planck.Circle(radius), {
             density: 0.5,
             friction: 0.5,
-            restitution: 0.3,
+            restitution: 0.2,
             userData: 'pig'
         });
+        pig.setLinearDamping(0.5);
+        pig.setAngularDamping(2.0);
+        pig.objectType = "pig";
         pig.isPig = true;
+        pig.isDestroyed = false;
         return pig;
     }
 
@@ -57,6 +62,9 @@ class PhysicsFactory {
             friction: 0.5,
             restitution: 0.5
         })
+        bird.setLinearDamping(0.1);
+        bird.setAngularDamping(2.0);
+        bird.objectType = "bird";
 
         return bird;
     }
@@ -83,6 +91,7 @@ class PhysicsFactory {
         });
 
         body.objectType = "ceiling";
+        body.isDestroyed = false;
 
         return body;
     }
