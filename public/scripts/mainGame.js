@@ -1,3 +1,10 @@
+// editor button
+const editorButton = document.getElementById("editor-button");
+
+editorButton.addEventListener("click", () => {
+    window.location.href = "/editor/";
+});
+
 // For canvas
 const canvas = document.getElementById("canvas");
 const scale = 30;
@@ -5,6 +12,9 @@ const scale = 30;
 // Initialization
 const renderer = new Render(canvas, scale);
 const gameManager = new GameManager(canvas, scale);
+
+
+
 
 let gameUI;
 
